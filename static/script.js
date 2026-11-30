@@ -66,10 +66,7 @@ async function join(grid) {
 
     const d = await r.json()
 
-    if (d.error == "game_full") {
-      alert("Игра уже идет. Попробуйте позже")
-      return false
-    } else if (d.error == "invalid_ships"){
+    if (d.error == "invalid_ships"){
       alert("Неверная расстановка кораблей!")
       return false
     }
@@ -101,21 +98,14 @@ async function poll() {
   try {
     const r = await fetch("/api/state", { headers: { "X-Player-Token": token } })
     if (r.status === 401) {
-      stopPoll()
-      localStorage.removeItem("bs_token")
-      token = ""
+      resetToPlacement()               // лобби удалено на сервере
       return
     }
     if (!r.ok) throw new Error("HTTP " + r.status)
 
     const d = await r.json()
     applyState(d)
-
-    if (d.status === "over") {
-      //stopPoll()
-    } else {
-      schedulePoll(1000)
-    }
+    schedulePoll(1000)                 // опрашиваем и после финала: так узнаём об удалении лобби
   } catch (error) {
     console.error("Опрос не удался:", error)
     yourShips.textContent = "Нет связи с сервером..."
@@ -144,7 +134,9 @@ function applyState(d) {
     return
   }
   if (d.status === "over") {
-    yourShips.textContent = (d.winner == d.slot) ? "Вы победили!" : "Вы проиграли"
+    let text = (d.winner == d.slot) ? "Вы победили!" : "Вы проиграли"
+    if (d.restart_in != null) text += ` — новая игра через ${d.restart_in} с`
+    yourShips.textContent = text
     return
   }
 
@@ -157,6 +149,29 @@ function applyState(d) {
   }
 
   yourShips.textContent = text
+}
+
+// Лобби удалено на сервере (или ключ неактуален) - возвращаемся к расстановке.
+function resetToPlacement() {
+  stopPoll()
+  localStorage.removeItem("bs_token")
+  token = ""
+  gamestate = 0
+  yourTurn = false
+
+  myGrid = Array.from({ length: boardSize }, () => Array(boardSize).fill(0))
+  enemyGrid = Array.from({ length: boardSize }, () => Array(boardSize).fill(0))
+  drawField(myGrid, myCanvas)
+  drawField(enemyGrid, enemyCanvas)
+
+  play.disabled = false
+  play.style.display = ""
+  yourShips.textContent = "Ваши корабли:"
+  katera.style.display = ""
+  esmintsi.style.display = ""
+  kreysera.style.display = ""
+  linkori.style.display = ""
+  shipChecker(myGrid)
 }
 
 //==============================проверка сохранённого токена================================
@@ -441,7 +456,7 @@ enemyCanvas.addEventListener("mousedown", async function(event) {
       body: JSON.stringify({ row: row, col: col })
     })
 
-    if (r.status === 401) { stopPoll(); return }
+    if (r.status === 401) { resetToPlacement(); return }
     if (!r.ok) throw new Error("HTTP " + r.status)
 
     applyState(await r.json())
