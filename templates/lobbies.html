@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300..700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <meta charset="utf-8">
+  <style>
+    body {
+      background-color: #f0fff6}
+    h2 {
+      font-family: Comfortaa;
+    }
+    p {
+      font-family: Comfortaa;
+    }
+    .join-btn {
+      border: none;
+      padding: 1vh 2vw;
+      background-color: #707874;
+      color: #ffffff;
+      font-size: 12px;
+      font-family: Comfortaa;
+      border-radius: 8px;
+      transition: background-color 0.3s ease, transform 0.1s ease;
+      cursor: pointer;
+    }
+    .join-btn:disabled {
+      background-color: #b9bfbc;
+      cursor: default;
+    }
+  </style>
+  <h2>Список лобби:</h2>
+  <hr>
+  <div id="lobbies_container">
+    
+  </div> 
+  <button style="
+      border: none;
+
+      padding: 2vh 5vw;
+  
+      background-color: #387156;
+
+      color: #ffffff;
+      font-size: 22px;
+      font-family: Comfortaa;
+  
+      border-radius: 8px;
+      transition: background-color 0.3s ease, transform 0.1s ease;
+      cursor: pointer;
+      display: block;
+      margin: 0 0;" onclick="window.location.href='/game'">Авто-подбор</button>
+  
+  <script src="/static/lobbies_script.js" defer></script>
+</body>
+</html>

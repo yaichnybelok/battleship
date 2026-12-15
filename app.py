@@ -21,7 +21,7 @@ correctShipAmount = {
 #=====================================================================================================
 
 def findGameId(token):
-    """В каком лобби сидит игрок с таким ключом. Вызывать под lock."""
+    # в каком лобби сидит игрок с таким ключом, вызывать под lock
     if not token:
         return None
     for game_id, lobby in lobbies.items():
@@ -100,17 +100,17 @@ def emptyBoard():
     return [[0 for _ in range(boardSize)] for _ in range(boardSize)]
 
 def otherToken(lobby, token):
-    """Второй игрок этого лобби."""
+    # второй игрок этого лобби
     for t in lobby["players"]:
         if t != token:
             return t
     return None
 
-def freeLobby():
-    # лобби, где уже кто-то ждёт соперника, под lock
-    for lobby in lobbies.values():
+def freeLobbyId():
+    # id лобби, где кто-то ждёт соперника, под lock
+    for game_id, lobby in lobbies.items():
         if lobby["status"] == "waiting" and len(lobby["players"]) == 1:
-            return lobby
+            return game_id
     return None
 
 def newLobby():
@@ -225,27 +225,50 @@ def validShape(data):
 app = Flask(__name__)
 CORS(app)
 
-
+# основная страница(список лобби)
 @app.route("/")
 def home():
+    return render_template('lobbies.html')
+
+# страница с игрой
+@app.route("/game")
+def game():
     return render_template('index.html')
+
+# получение списка лобби
+@app.route("/api/lobbies", methods=["GET"])
+def getLobbies():
+    with lock:
+        dropFinishedLobbies()
+        lobbyList = []
+        for i in lobbies:
+            lobbyList.append({"id": i, "players": len(lobbies[i]["players"])})
+        return jsonify(lobbyList)
+
 
 # получение токена
 @app.route("/api/join", methods=["POST"])
 def join():
     data = request.get_json(silent=True)
 
-    # поле проверяем ДО создания лобби, иначе отказы копили бы пустые лобби
     if not validShape(data) or not cellChecker(data) or not shipChecker(data):
         return jsonify({"error": "invalid_ships"}), 409
 
     with lock:
         dropFinishedLobbies()
 
-        lobby = freeLobby()
-        if lobby is None:
-            lobby = newLobby()
-            lobbies[secrets.token_urlsafe(6)] = lobby
+        game_id = request.args.get("lobby") or freeLobbyId()
+
+        if game_id is None:                       # свободных нет - создаём новое
+            game_id = secrets.token_urlsafe(6)
+            lobbies[game_id] = newLobby()
+            lobby = lobbies[game_id]
+        else:
+            lobby = lobbies.get(game_id)
+            if lobby is None:                     # лобби уже удалили
+                return jsonify({"error": "lobby_not_found"}), 404
+            if lobby["status"] != "waiting" or len(lobby["players"]) >= 2:
+                return jsonify({"error": "lobby_full"}), 409
 
         token = secrets.token_urlsafe(32)
         slot = len(lobby["players"])
@@ -259,7 +282,8 @@ def join():
         }
         if len(lobby["players"]) == 2:
             startGame(lobby)
-        return jsonify({"token": token, "slot": slot})
+
+        return jsonify({"token": token, "slot": slot, "lobby": game_id})
 
 # проверка токена + текущее состояние игры
 @app.route("/api/state", methods=["GET"])
@@ -301,7 +325,6 @@ def shoot(token, game_id):
 
         applyShot(lobby, token, row, col)
         return jsonify(snapshot(lobby, token))
-
 
 if __name__ == "__main__":
     app.run(host='0.0.0.0', port=8222)

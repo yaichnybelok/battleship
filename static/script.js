@@ -12,6 +12,9 @@ let gamestate = 0
 let pollTimer = null
 let polling = false
 
+// лобби, выбранное на странице списка (?lobby= в адресе); null - авто-подбор
+let wantedLobby = new URLSearchParams(location.search).get("lobby")
+
 
 const correctShipAmount = [ 4, 3, 2, 1 ]
 let shipAmountconst = [ 0, 0, 0, 0 ]
@@ -57,8 +60,12 @@ function drawField(grid, canvas) {
 //====================================логин==================================================
 
 async function join(grid) {
+  const url = wantedLobby
+    ? "/api/join?lobby=" + encodeURIComponent(wantedLobby)
+    : "/api/join"
+
   try {
-    const r = await fetch("/api/join", { 
+    const r = await fetch(url, {
       method: "POST", headers: {
       'Content-Type': 'application/json'
       },
@@ -70,12 +77,19 @@ async function join(grid) {
       alert("Неверная расстановка кораблей!")
       return false
     }
+    if (d.error == "lobby_full" || d.error == "lobby_not_found") {
+      alert("Это лобби уже занято, подбираем другого соперника")
+      wantedLobby = null                 // дальше играем авто-подбором
+      return join(grid)
+    }
+
     console.log(d)
     token = d.token
     localStorage.setItem("bs_token", token)
+    history.replaceState({}, "", "/game")   // чтобы F5 не занял то же лобби снова
     return true
   } catch (error) {
-    alert("Игра уже идет. Попробуйте позже")
+    alert("Сервер недоступен")
     return false
   }
 }
@@ -105,7 +119,7 @@ async function poll() {
 
     const d = await r.json()
     applyState(d)
-    schedulePoll(1000)                 // опрашиваем и после финала: так узнаём об удалении лобби
+    schedulePoll(1000)                 // опрашивается и после финала: узнаём об удалении лобби
   } catch (error) {
     console.error("Опрос не удался:", error)
     yourShips.textContent = "Нет связи с сервером..."
