@@ -194,7 +194,7 @@ def applyShot(lobby, token, row, col):
 
     return result
 
-def snapshot(lobby, token):
+def snapshot(game_id, lobby, token):
     p = lobby["players"][token]
 
     restart_in = None
@@ -204,6 +204,7 @@ def snapshot(lobby, token):
 
     return {
         "ok": True,
+        "lobby": game_id,
         "slot": p["slot"],
         "players": len(lobby["players"]),
         "status": lobby["status"],
@@ -294,7 +295,7 @@ def state(token, game_id):
         lobby = currentLobby(game_id, token)
         if lobby is None:                       # лобби уже удалено по времени
             return jsonify({"error": "unauthorized"}), 401
-        return jsonify(snapshot(lobby, token))
+        return jsonify(snapshot(game_id, lobby, token))
 
 # выстрел
 @app.route("/api/shoot", methods=["POST"])
@@ -321,10 +322,10 @@ def shoot(token, game_id):
         if player["slot"] != lobby["turn"]:
             return jsonify({"error": "not_your_turn"}), 409
         if player["enemy"][row][col] != 0:
-            return jsonify(snapshot(lobby, token))
+            return jsonify(snapshot(game_id, lobby, token))
 
         applyShot(lobby, token, row, col)
-        return jsonify(snapshot(lobby, token))
+        return jsonify(snapshot(game_id, lobby, token))
 
 if __name__ == "__main__":
     app.run(host='0.0.0.0', port=8222)

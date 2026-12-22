@@ -12,7 +12,6 @@ let gamestate = 0
 let pollTimer = null
 let polling = false
 
-// лобби, выбранное на странице списка (?lobby= в адресе); null - авто-подбор
 let wantedLobby = new URLSearchParams(location.search).get("lobby")
 
 
@@ -87,6 +86,7 @@ async function join(grid) {
     token = d.token
     localStorage.setItem("bs_token", token)
     history.replaceState({}, "", "/game")   // чтобы F5 не занял то же лобби снова
+    showLobbyId(d.lobby)
     return true
   } catch (error) {
     alert("Сервер недоступен")
@@ -181,6 +181,7 @@ function resetToPlacement() {
   play.disabled = false
   play.style.display = ""
   yourShips.textContent = "Ваши корабли:"
+  showLobbyId(null)
   katera.style.display = ""
   esmintsi.style.display = ""
   kreysera.style.display = ""
@@ -218,6 +219,7 @@ async function checkSavedToken() {
     kreysera.style.display = "none"
     linkori.style.display = "none"
     applyState(d)
+    showLobbyId(d.lobby)
     startPoll()
     console.log("Токен активен: слот", d.slot, "игроков", d.players)
   } catch (error) {
@@ -389,10 +391,17 @@ const myCanvas = document.getElementById('myCanvas')
 const enemyCanvas = document.getElementById('enemyCanvas')
 const play = document.getElementById("play")
 const yourShips = document.getElementById("yourShips")
+const lobbyIdEl = document.getElementById("lobby_id")
 const katera = document.getElementById("katera")
 const esmintsi = document.getElementById("esmintsi")
 const kreysera = document.getElementById("kreysera")
 const linkori = document.getElementById("linkori")
+
+// показ кода лобби
+function showLobbyId(id) {
+  lobbyIdEl.textContent = id ? "Код лобби: " + id : "Код лобби: "
+  lobbyIdEl.style.display = id ? "" : "none"
+}
 
 myCanvas.getContext('2d').strokeStyle = '#000'
 myCanvas.getContext('2d').lineWidth = 0.5
@@ -405,6 +414,7 @@ let enemyGrid = Array.from({ length: 10 }, () => Array(10).fill(0))
 
 drawField(myGrid, myCanvas)
 drawField(enemyGrid, enemyCanvas)
+showLobbyId(null)
 checkSavedToken()
 
 myCanvas.addEventListener("mousedown", function(event) {
